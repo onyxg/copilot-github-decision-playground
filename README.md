@@ -46,7 +46,7 @@ There's nothing to `npm install`. The extension uses the Copilot SDK the app alr
 
 Pick a scenario from the sidebar and press **Ask** (or <kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd>). Each question gets an answer and a confidence bar. Click a row to see every option's probability. Score questions also show the expected value on the scale (for example `2.76 / 3`).
 
-The bar at the bottom shows the model, latency, tokens in and out, and estimated cost of the last run.
+The bar at the bottom shows the model, latency, tokens in and out, and estimated cost of the last run. **Raw response** opens the full JSON the model returned.
 
 ### 2. Use text or JSON context
 
@@ -64,7 +64,7 @@ Use the pencil on any row, or **Add question** under the list, to create or edit
 
 ### 4. Compare models
 
-The **compare** icon runs the same scenario against every decision model you have and shows the answers in columns, with tokens and cost per model.
+**Compare models**, next to **Ask**, runs the same scenario against every decision model you have. The answers appear side by side in the Questions list, one column per model, with tokens and cost in the header. Rows where the models disagree are marked **models differ**, and the bar at the bottom shows how many questions they agree on. **Raw responses** opens the full JSON from each model.
 
 ![Customer support email compared across gpt-6-luna-decisions and microsoft-decision-1-1](docs/screenshots/04-compare.png)
 

@@ -71,6 +71,7 @@ async function loadModels(refresh = false) {
     $("#refreshModels").loading = false;
     if (!state.backend) setNotice({ variant: "danger", title: "Decisions API unavailable", body: esc(state.modelsNote) });
     await renderModels();
+    updateCompare();
     if (refresh) toast(`${state.models.length} decision model${state.models.length === 1 ? "" : "s"} loaded`, "success");
 }
 
@@ -287,6 +288,16 @@ function answerFor(run, q) {
     return { a, stale };
 }
 
+function verdictKey(entry) {
+    if (!entry || entry.error) return null;
+    const { a } = entry;
+    return a.kind === "boolean" ? String(a.probability >= 0.5) : a.kind === "choice" ? a.value : a.kind === "score" ? a.level : a.kind;
+}
+
+function modelsDisagree(q, runs) {
+    return new Set(runs.map((r) => verdictKey(answerFor(r, q))).filter((k) => k != null)).size > 1;
+}
+
 function answerCell(entry, run) {
     const model = run && state.compareRuns ? `<span class="ans-model">${esc(runModel(run))}</span>` : "";
     if (!entry) return `<div class="ans">${model}<div class="ans-top"><span class="verdict none">${state.lastRun || state.compareRuns ? "Not asked" : "—"}</span></div></div>`;
@@ -374,14 +385,15 @@ function renderLedger() {
         const cells = state.busy ? Array.from({ length: state.busy }, skeletonCell).join("") : (runs.length ? runs.map((r, k) => answerCell(entries[k], r)).join("") : answerCell(null));
         const open = state.open.has(q.name);
         const problems = questionProblems(q, l, state.questions.slice(0, i));
+        const differs = !!state.compareRuns && !state.busy && modelsDisagree(q, runs);
         const detail = open
             ? `<div class="row-detail">${runs.length && !state.busy ? runs.map((r, k) => distribution(q, entries[k], r)).join("") : definition(q)}</div>`
             : "";
-        return `<div class="row" role="listitem" data-i="${i}" ${open ? "data-open" : ""}>
+        return `<div class="row" role="listitem" data-i="${i}" ${open ? "data-open" : ""} ${differs ? "data-differs" : ""}>
             <div class="row-line">
                 <button class="row-main" data-act="toggle" aria-expanded="${open}">
                     <wa-icon class="kind" name="${KIND_ICON[q.kind]}" label="${KIND_LABEL[q.kind]}"></wa-icon>
-                    <span class="q-text"><span class="q-name">${esc(q.name)}${problems.length ? ` <span style="color:var(--warn-text)" title="${esc(problems.join(" "))}">· needs attention</span>` : ""}</span>
+                    <span class="q-text"><span class="q-name">${esc(q.name)}${differs ? ` <span class="differs">models differ</span>` : ""}${problems.length ? ` <span style="color:var(--warn-text)" title="${esc(problems.join(" "))}">· needs attention</span>` : ""}</span>
                         <span class="q-instr">${esc(q.instructions) || `<span class="quiet">No question text</span>`}</span></span>
                     <div class="answers">${cells}</div>
                 </button>
@@ -406,7 +418,11 @@ function renderRunMeta() {
     const el = $("#runMeta");
     if (state.busy) { el.textContent = state.busy > 1 ? `Asking ${state.busy} models…` : `Asking ${effectiveModel() || "the runtime default"}…`; return; }
     if (state.compareRuns) {
-        el.innerHTML = `<span>Compared ${state.compareRuns.length} models</span><wa-button size="xs" appearance="plain" id="exitCompare"><wa-icon slot="start" name="xmark"></wa-icon>Clear</wa-button>`;
+        const runs = state.compareRuns;
+        const asked = state.questions.filter((q) => runs.some((r) => answerFor(r, q)?.a));
+        const split = asked.filter((q) => modelsDisagree(q, runs)).length;
+        const agree = split ? `<span>Agree on <b>${asked.length - split}</b> of ${asked.length} · <span class="differs">${split} differ</span></span>` : `<span>Agree on all ${asked.length}</span>`;
+        el.innerHTML = `<span>Compared <b>${runs.length}</b> models</span>${asked.length ? agree : ""}<button type="button" class="usage-link" data-raw title="The raw response from each model">Raw responses<wa-icon name="code"></wa-icon></button><wa-button size="xs" appearance="plain" id="exitCompare"><wa-icon slot="start" name="xmark"></wa-icon>Clear</wa-button>`;
         return;
     }
     const r = state.lastRun;
@@ -422,6 +438,7 @@ function renderRunMeta() {
     } else bits.push(`<span>Failed after ${r.wallMs} ms</span>`);
     if (r.backend) bits.push(`<span>${r.backend === "app" ? "app runtime" : "CLI runtime"}</span>`);
     if (r.origin === "agent") bits.push(`<span>asked by the agent</span>`);
+    bits.push(`<button type="button" class="usage-link" data-raw title="The raw response">Raw response<wa-icon name="code"></wa-icon></button>`);
     el.innerHTML = bits.join("");
 }
 
@@ -634,10 +651,16 @@ function preflight() {
     return false;
 }
 
+function updateCompare() {
+    const btn = $("#compare");
+    btn.disabled = !!state.busy || state.models.length < 2;
+    btn.title = state.models.length < 2 ? "Needs at least two decision models" : `Ask all ${state.models.length} models and show their answers side by side`;
+}
+
 function setBusy(n) {
     state.busy = n;
     $("#run").loading = !!n;
-    $("#compare").disabled = !!n;
+    updateCompare();
     renderLedger();
 }
 
@@ -662,6 +685,7 @@ function noticeForError(err) {
 function showRun(run) {
     state.lastRun = run;
     state.compareRuns = null;
+    $("#tabs").active = "questions";
     if (run.ok) clearNotice(); else noticeForError(run.error);
     renderLedger();
     renderCode();
@@ -697,6 +721,7 @@ async function compare() {
         const runs = await fetch("/api/compare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request: req, models }) }).then((r) => r.json());
         if (!Array.isArray(runs)) throw new Error(runs.error ?? "Compare failed");
         state.compareRuns = runs;
+        $("#tabs").active = "questions";
         const failed = runs.filter((r) => !r.ok);
         if (failed.length) setNotice({ variant: "warning", title: `${failed.length} of ${runs.length} models failed`, body: failed.map((r) => `<div><code>${esc(runModel(r))}</code>: ${esc(r.error.message)}</div>`).join("") });
     } catch (e) {
@@ -812,6 +837,13 @@ function bind() {
 
     $("#runMeta").addEventListener("click", (e) => {
         if (e.target.closest("[data-usage]")) return openStats();
+        if (e.target.closest("[data-raw]")) {
+            state.codeTab = "raw";
+            $("#codeTabs").active = "raw";
+            renderCode();
+            $("#codeDrawer").open = true;
+            return;
+        }
         if (!e.target.closest("#exitCompare")) return;
         state.compareRuns = null;
         clearNotice(); renderLedger(); renderCode();

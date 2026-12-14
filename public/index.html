@@ -56,9 +56,6 @@ Settings, code and history sit behind icons. On narrow panels the sidebar become
                 </wa-popover>
             </div>
             <div class="tool-group">
-                <wa-button id="compare" size="s" appearance="plain" title="Ask every model and compare">
-                    <wa-icon name="table-columns" label="Compare models"></wa-icon>
-                </wa-button>
                 <wa-button id="openCode" size="s" appearance="plain" title="Request as JSON, SDK or CLI">
                     <wa-icon name="code" label="Code"></wa-icon>
                 </wa-button>
@@ -111,6 +108,10 @@ Settings, code and history sit behind icons. On narrow panels the sidebar become
 
         <footer class="action-bar">
             <div id="runMeta" class="run-meta" aria-live="polite">Not asked yet</div>
+            <wa-button id="compare" appearance="outlined" title="Ask every available model and show their answers side by side">
+                <wa-icon slot="start" name="table-columns"></wa-icon>
+                Compare models
+            </wa-button>
             <wa-button id="run" variant="brand" title="Ask (⌘↵)">
                 <wa-icon slot="start" name="play"></wa-icon>
                 Ask
