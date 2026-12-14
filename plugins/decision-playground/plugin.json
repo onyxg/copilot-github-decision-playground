@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "decision-playground",
+  "description": "Canvas for exploring Copilot decision models (decisions.ask): pick a model, load a scenario, ask yes/no, choice and score questions, and compare models side by side.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Onyx Gouws",
+    "url": "https://github.com/onyxg"
+  },
+  "homepage": "https://github.com/onyxg/copilot-github-decision-playground",
+  "license": "MIT",
+  "keywords": [
+    "decision-models",
+    "decisions",
+    "classification",
+    "playground",
+    "canvas"
+  ],
+  "extensions": {
+    "com.github.copilot": {
+      "logo": "assets/logo.png"
+    }
+  }
+}

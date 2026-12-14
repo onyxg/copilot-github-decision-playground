@@ -1,10 +1,10 @@
-// Run history persisted per user under $COPILOT_HOME/extensions/<name>/artifacts.
+// Run history persisted per user in DATA_HOME (see paths.mjs).
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { DATA_HOME } from "./paths.mjs";
 
 const MAX_ENTRIES = 50;
-const dir = join(process.env.COPILOT_HOME || join(homedir(), ".copilot"), "extensions", "decision-playground", "artifacts");
+const dir = DATA_HOME;
 const file = join(dir, "history.json");
 
 export async function readHistory() {

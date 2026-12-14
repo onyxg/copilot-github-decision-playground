@@ -14,27 +14,27 @@ A hands-on playground for **Copilot decision models**, the new `decisions.ask` A
 
 ## Install
 
-You need:
+You need the **GitHub Copilot app**. The playground ships as a Copilot plugin, and this repository is its marketplace.
 
-- The **GitHub Copilot app**
-- The **`copilot` CLI** on your `PATH`, signed in
-
-Clone the repo into your Copilot extensions folder. The folder name must be `decision-playground`:
+**From the terminal** (Copilot CLI):
 
 ```sh
-git clone https://github.com/onyxg/copilot-github-decision-playground.git ~/.copilot/extensions/decision-playground
+copilot plugin marketplace add onyxg/copilot-github-decision-playground
+copilot plugin install decision-playground@onyxg
 ```
 
-To share it with your team instead, put it in a repository at `.github/extensions/decision-playground`. Anyone who opens that repository in the Copilot app gets it.
+**From the Copilot app:** go to **Customize → Plugins → Marketplaces**, add `onyxg/copilot-github-decision-playground`, then install **decision-playground**.
+
+Start a new session afterwards so the canvas loads. To update later, run `copilot plugin update decision-playground@onyxg`; to remove it, `copilot plugin uninstall decision-playground@onyxg`.
 
 There's nothing to `npm install`. The extension uses the Copilot SDK the app already provides, Node's built-in SQLite, and a vendored copy of [Web Awesome](https://webawesome.com), so the page makes no external network requests.
 
 ## Open it
 
-Reload extensions in the Copilot app (or restart it), then open the canvas either way:
+In a new session, either:
 
-- **From chat:** ask *"Open the decision playground"*.
-- **From the app:** go to **Customize → Browse**, filter by **Canvas**, pick **Decision Models Playground** and start a new session.
+- run the **`/open-decision-playground`** command, or
+- ask *"Open the decision playground"*.
 
 > **Note:** if the app's own runtime doesn't have decision models switched on yet, the playground starts a private runtime from your installed `copilot` CLI with the `DECISIONS_API` feature flag enabled. It uses your existing Copilot sign-in. Set `DECISION_PLAYGROUND_COPILOT_CLI` if the CLI isn't on your `PATH`.
 
@@ -97,25 +97,35 @@ Try:
 
 ## Add your own sample scenarios
 
-Samples live in [`data/samples.sql`](data/samples.sql), a plain SQL file with three tables:
+Samples live in [`data/samples.sql`](plugins/decision-playground/com.github.copilot/extensions/decision-playground/data/samples.sql), a plain SQL file with three tables:
 
 - `scenarios`: id, title, blurb and context (text or JSON)
 - `questions`: the questions for each scenario, with options or levels as JSON
 - `question_templates`: the templates offered under **Add question**
 
-Edit the file and reopen the canvas. The SQLite database (`data/samples.db`) is rebuilt automatically whenever the SQL file is newer.
+Edit the file and reopen the canvas. The SQLite database is rebuilt automatically whenever the SQL file is newer.
+
+To hack on it, clone the repo and add your clone as a local marketplace (`copilot plugin marketplace add ./copilot-github-decision-playground`). Local marketplaces load live, so edits take effect in your next session.
 
 ## How it works
 
 ```
-extension.json     canvas declaration and actions
-extension.mjs      local HTTP server for the canvas, plus action handlers
-lib/decisions.mjs  models.list / decisions.ask through the app runtime, or a private CLI runtime
-lib/samples.mjs    loads scenarios from SQLite (node:sqlite)
-lib/history.mjs    run history in ~/.copilot/extensions/decision-playground/artifacts/
-data/samples.sql   sample scenarios and question templates
-public/            the UI: plain ES modules, Web Awesome components, no build step
+.github/plugin/marketplace.json            marketplace listing for this repo
+plugins/decision-playground/
+  plugin.json                              plugin manifest
+  com.github.copilot/
+    commands/open-decision-playground.md   the /open-decision-playground command
+    extensions/decision-playground/
+      extension.json                       canvas declaration and actions
+      extension.mjs                        local HTTP server for the canvas, plus action handlers
+      lib/decisions.mjs                    models.list / decisions.ask via the app runtime or a private CLI runtime
+      lib/samples.mjs                      loads scenarios from SQLite (node:sqlite)
+      lib/history.mjs                      run history
+      data/samples.sql                     sample scenarios and question templates
+      public/                              the UI: plain ES modules, Web Awesome, no build step
 ```
+
+Run history and the built samples database live in `~/.copilot/plugin-data/decision-playground/`, so updates never touch them.
 
 Everything runs on your machine. The page only talks to its own local server, and the server only talks to Copilot through the SDK.
 
@@ -123,5 +133,5 @@ Everything runs on your machine. The page only talks to its own local server, an
 
 [MIT](LICENSE). Bundled third-party code keeps its own license:
 
-- [Web Awesome](https://webawesome.com): MIT, see `public/vendor/webawesome/LICENSE.md`
-- [Font Awesome Free](https://fontawesome.com) icons: CC BY 4.0, see `public/vendor/fa/LICENSE.txt`
+- [Web Awesome](https://webawesome.com): MIT, see `plugins/decision-playground/com.github.copilot/extensions/decision-playground/public/vendor/webawesome/LICENSE.md`
+- [Font Awesome Free](https://fontawesome.com) icons: CC BY 4.0, see `.../public/vendor/fa/LICENSE.txt`

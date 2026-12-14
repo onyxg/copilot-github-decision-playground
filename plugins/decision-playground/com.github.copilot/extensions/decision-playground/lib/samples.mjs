@@ -1,19 +1,21 @@
-// Sample scenarios and question templates, stored in SQLite (data/samples.db).
+// Sample scenarios and question templates, stored in SQLite (samples.db in DATA_HOME).
 // data/samples.sql is the editable seed; the database is rebuilt whenever the seed is newer.
 
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync, renameSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DATA_HOME } from "./paths.mjs";
 
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const SEED = join(DATA_DIR, "samples.sql");
-const DB = join(DATA_DIR, "samples.db");
+const DB = join(DATA_HOME, "samples.db");
 
 const mtime = (file) => { try { return statSync(file).mtimeMs; } catch { return -1; } };
 
 function ensureDb() {
     if (mtime(DB) >= mtime(SEED)) return;
+    mkdirSync(DATA_HOME, { recursive: true });
     const tmp = `${DB}.${process.pid}.tmp`;
     rmSync(tmp, { force: true });
     const db = new DatabaseSync(tmp);

@@ -1,9 +1,9 @@
-# Per-user run history
-artifacts/
-
-# Built from data/samples.sql on first start
-data/samples.db
-data/*.tmp
+# Built from data/samples.sql on first start (older layout)
+samples.db
+*.tmp
 
 node_modules/
 .DS_Store
+
+# Run history from the older user-extension layout
+artifacts/

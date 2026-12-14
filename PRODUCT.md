@@ -24,7 +24,7 @@ It drives the real decisions API via the user's own Copilot credentials and repo
 - Backends: the app runtime when its `DECISIONS_API` flag is on, otherwise a private runtime spawned from the installed `copilot` CLI with the flag enabled.
 - Model list and limits come live from `models.list` (`decisionModels`); nothing is hardcoded.
 - Question kinds: boolean, choice (2-10 options for current models), score (2-10 ordered levels). Refusals only on models that support them.
-- Run history persists under `$COPILOT_HOME/extensions/decision-playground/artifacts/`.
+- Run history and the built samples database persist under `$COPILOT_HOME/plugin-data/decision-playground/`, outside the install folder.
 - All UI assets must be served locally from the extension; no CDN or external network requests from the page.
 - UI library (confirmed): Web Awesome, vendored locally.
 
@@ -32,7 +32,7 @@ It drives the real decisions API via the user's own Copilot credentials and repo
 - Progressive disclosure (confirmed): show only a few items at a time; prefer tabs, icon-triggered config, and dialogs over long stacked sections.
 
 ## Evidence on Hand
-- Ten authored sample scenarios (including a 32-question bulk stress test) in `data/samples.sql`, loaded into SQLite (`data/samples.db`); illustrative, not real customer data, and deliberately industry-neutral.
+- Ten authored sample scenarios (including a 32-question bulk stress test) in `data/samples.sql`, loaded into SQLite (`samples.db`); illustrative, not real customer data, and deliberately industry-neutral.
 - Model ids and limits only as reported by the runtime at run time.
 
 ## Product Principles
