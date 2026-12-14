@@ -23,7 +23,7 @@ copilot plugin marketplace add onyxg/copilot-github-decision-playground
 copilot plugin install decision-playground@onyxg
 ```
 
-**From the Copilot app:** go to **Customize → Plugins → Marketplaces**, add `onyxg/copilot-github-decision-playground`, then install **decision-playground**.
+**From the Copilot app:** open the **Customize** tab, add `onyxg/copilot-github-decision-playground` as a plugin marketplace, then install **decision-playground**. Or just ask Copilot in chat to run the two commands above.
 
 Start a new session afterwards so the canvas loads. To update later, run `copilot plugin update decision-playground@onyxg`; to remove it, `copilot plugin uninstall decision-playground@onyxg`.
 
