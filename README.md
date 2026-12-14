@@ -1,107 +1,88 @@
 # Decision Playground for GitHub Copilot
 
-An explorer canvas for **Copilot decision models**, the new `decisions.ask` API in the [GitHub Copilot CLI and SDK](https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/).
+A hands-on playground for **Copilot decision models**, the new `decisions.ask` API in the [GitHub Copilot CLI and SDK](https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/). It runs as a canvas extension inside the GitHub Copilot app. Pick a model, load a scenario, ask, and see exactly what the model decided and how sure it was.
 
-Decision models don't write prose. You give them some context and a list of typed questions (yes/no, multiple choice or a score), and they return a structured answer for each one, with the probability behind it. That makes them a good fit for routing, triage, classification and grading, where you want a fast, cheap, machine-readable decision rather than a paragraph.
+![Demo: asking the issue triage scenario, comparing two models on 32 questions, then opening the raw responses](docs/demo.webp)
 
-This playground runs inside the GitHub Copilot app's side panel. Pick a model, load a scenario, tweak the questions and press **Ask**.
+## What is this?
 
-![Issue triage answered by gpt-6-luna-decisions, with the probability breakdown for one answer expanded](docs/screenshots/01-ask.png)
+**Decision models** don't write prose. You give them some context and a list of typed questions (yes/no, multiple choice or a score), and they return a structured answer for each one, with the probability behind it. That makes them a good fit for routing, triage, classification and grading, where you want a fast, cheap, machine-readable decision rather than a paragraph.
 
-## What you can do
+**Canvas extensions** add interactive panels to the [GitHub Copilot app](https://docs.github.com/en/copilot/how-tos/github-copilot-app/working-with-canvas-extensions). A canvas opens beside your chat, and Copilot can drive it for you: load data, run actions, show results. This repo is one of those extensions. If you haven't used canvas extensions before, start with GitHub's guide: [Working with canvas extensions](https://docs.github.com/en/copilot/how-tos/github-copilot-app/working-with-canvas-extensions).
 
-- **Pick a decision model** from the live list your account has access to. The models and their limits come straight from the runtime; nothing is hardcoded.
-- **Start from ten sample scenarios** (issue triage, tool routing, PR risk, support email, production alert, CI failure, LLM grading, commit types, moderation), or start a blank one.
-- **Stress-test with Bulk questions**: 32 questions (the per-request maximum) on one pull request review. On `gpt-6-luna-decisions` all 32 come back in about 1.5 seconds for roughly 5,300 input tokens.
-- **Ask three kinds of question**: yes/no, choice (2 to 10 options) and score (2 to 10 ordered levels).
-- **Give it text or JSON context.**
-- **See the full probability distribution** behind every answer, not just the winner.
-- **Compare models side by side** on the same scenario.
-- **Copy the request** as JSON, SDK code or a CLI command, and rerun it outside the playground.
-- **Track tokens and estimated cost** per run, with a chart and per-model breakdown.
-- **Browse history** and restore any earlier run.
-- **Drive it from chat**: Copilot can load scenarios and ask questions in the canvas for you.
+**Who it's for:** anyone who wants to try decision models before wiring them into a bot, workflow or service. Write a question, see the answer, tune the wording, compare models, then copy the request out as SDK code.
 
 ## Install
 
-You need the **GitHub Copilot app** (with extensions and canvases) and the **`copilot` CLI** on your `PATH`.
+You need:
 
-Clone into your Copilot extensions folder. The folder name must be `decision-playground`:
+- The **GitHub Copilot app**
+- The **`copilot` CLI** on your `PATH`, signed in
+
+Clone the repo into your Copilot extensions folder. The folder name must be `decision-playground`:
 
 ```sh
 git clone https://github.com/onyxg/copilot-github-decision-playground.git ~/.copilot/extensions/decision-playground
 ```
 
-Then in the Copilot app, reload extensions (or restart the app) and ask:
+To share it with your team instead, put it in a repository at `.github/extensions/decision-playground`. Anyone who opens that repository in the Copilot app gets it.
 
-> Open the decision playground
+There's nothing to `npm install`. The extension uses the Copilot SDK the app already provides, Node's built-in SQLite, and a vendored copy of [Web Awesome](https://webawesome.com), so the page makes no external network requests.
 
-There's nothing to `npm install`. The extension uses the Copilot SDK the app already provides, Node's built-in SQLite, and a vendored copy of [Web Awesome](https://webawesome.com) so the page makes no external network requests.
+## Open it
+
+Reload extensions in the Copilot app (or restart it), then open the canvas either way:
+
+- **From chat:** ask *"Open the decision playground"*.
+- **From the app:** go to **Customize → Browse**, filter by **Canvas**, pick **Decision Models Playground** and start a new session.
 
 > **Note:** if the app's own runtime doesn't have decision models switched on yet, the playground starts a private runtime from your installed `copilot` CLI with the `DECISIONS_API` feature flag enabled. It uses your existing Copilot sign-in. Set `DECISION_PLAYGROUND_COPILOT_CLI` if the CLI isn't on your `PATH`.
 
-## A tour
+## How to use it
 
 ### 1. Ask a scenario
 
-Pick a scenario from the sidebar and press **Ask** (or <kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd>). Each question gets an answer and a confidence bar. Click a row to see every option's probability. Score questions also show the expected value on the scale (for example `2.76 / 3`).
+Pick a scenario from the sidebar, choose a model, and press **Ask** (or <kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd>). The model list comes live from your account; nothing is hardcoded.
 
-The bar at the bottom shows the model, latency, tokens in and out, and estimated cost of the last run. **Raw response** opens the full JSON the model returned.
+Each question gets an answer and a confidence bar. Click a row to see every option's probability. Score questions also show the expected value on the scale (for example `2.76 / 3`). The bar at the bottom shows latency, tokens and estimated cost, and **Raw response** opens the exact JSON the model returned.
 
-### 2. Use text or JSON context
+![Issue triage answered by gpt-6-luna-decisions, with the severity breakdown expanded](docs/screenshots/01-ask.png)
 
-Switch to the **Context** tab to edit what the model reads. Choose **Text** for prose, or **JSON** to pass structured data like a CI run, an alert payload or an API response.
+### 2. Compare models
 
-![CI failure scenario with structured JSON context](docs/screenshots/02-json-context.png)
+**Compare models** runs the same scenario against every decision model you have. Answers appear side by side, one column per model. Rows where the models disagree get an orange edge and a **models differ** tag, and the bottom bar shows how many they agree on. **Raw responses** opens each model's full JSON.
 
-### 3. Write your own questions
+![Bulk questions compared across gpt-6-luna-decisions and microsoft-decision-1-1, with three answers that differ](docs/screenshots/02-compare.png)
 
-Use the pencil on any row, or **Add question** under the list, to create or edit a question. Choose the kind, write the instruction, and set the options or levels with a short description for each. The answer key names the result and isn't sent to the model.
+**Bulk questions** is a stress test: 32 questions (the per-request maximum) about one flawed pull request. On `gpt-6-luna-decisions` all 32 come back in about 1.5 seconds for roughly 5,300 input tokens.
 
-**Add question** also has ready-made templates: urgency, PII detection, is-it-a-question, language, sentiment, team owner, a 1 to 5 quality score and severity.
+### 3. Write your own questions and context
+
+Use the pencil on any row, or **Add question**, to edit or create a question. Choose yes/no, choice (2 to 10 options) or score (2 to 10 ordered levels), and describe each option. **Add question** also offers templates such as urgency, PII detection, sentiment and severity.
+
+The **Context** tab holds what the model reads. Use **Text** for prose, or **JSON** for structured data like a CI run or an alert payload. **Blank scenario** starts from scratch.
 
 ![Editing a choice question with four options](docs/screenshots/03-edit-question.png)
 
-### 4. Compare models
+### 4. Watch tokens and cost
 
-**Compare models**, next to **Ask**, runs the same scenario against every decision model you have. The answers appear side by side in the Questions list, one column per model, with tokens and cost in the header. Rows where the models disagree are marked **models differ**, and the bar at the bottom shows how many questions they agree on. **Raw responses** opens the full JSON from each model.
+The **usage** icon opens a breakdown of the last run and a chart of recent runs by tokens, cost or latency, with a per-model table. Output tokens are usually **0**: decision models read answers from probabilities rather than generating text.
 
-![Customer support email compared across gpt-6-luna-decisions and microsoft-decision-1-1](docs/screenshots/04-compare.png)
+![Usage drawer with last-run breakdown, recent-runs chart and per-model table](docs/screenshots/04-usage.png)
+
+> **About cost:** GitHub doesn't publish separate rates for decision models. `gpt-6-luna-decisions` reports GPT-6 Luna as its upstream model, so the playground estimates cost using [GPT-6 Luna's published rates](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing). A three-question run costs roughly $0.00006. Models without a published rate show as unpriced.
 
 ### 5. Copy the request as code
 
-The **code** icon shows the exact request as JSON, SDK code or a CLI command, plus the raw last result. Copy it into your own project.
+The **code** icon shows the exact request as JSON, SDK code or a CLI command, plus the last result. Paste it into your own project.
 
 ![SDK code for the PR risk scoring request](docs/screenshots/05-code.png)
 
-### 6. Watch tokens and cost
-
-The **usage** icon, or the token count in the run bar, opens a breakdown of the last run (input, cached, output and reasoning tokens) and a chart of recent runs by tokens, cost or latency, plus a per-model table.
-
-Output tokens are usually **0**: decision models read the answer from probabilities rather than generating text.
-
-![Usage drawer with last-run breakdown, recent-runs chart and per-model table](docs/screenshots/06-usage.png)
-
-> **About cost:** GitHub doesn't publish separate rates for decision models. `gpt-6-luna-decisions` reports its upstream model as GPT-6 Luna, so the playground estimates cost using [GPT-6 Luna's published rates](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing). That's roughly $0.00006 for a three-question run. Models without a published rate show as unpriced.
-
-### 7. History
-
-The **history** icon lists recent runs. Click one to restore its scenario and answers.
-
-![History drawer listing recent runs](docs/screenshots/07-history.png)
-
-### Fits the side panel, light or dark
-
-The layout adapts to the narrow Copilot side panel (the scenario list becomes a drawer) and follows the app's light or dark theme.
-
-<p>
-  <img src="docs/screenshots/08-side-panel.png" alt="Playground at side-panel width" width="300">
-  <img src="docs/screenshots/09-dark.png" alt="Playground in dark theme" width="520">
-</p>
+The **history** icon lists recent runs; click one to restore it. The layout also fits the narrow side panel and follows the app's light or dark theme.
 
 ## Drive it from chat
 
-The canvas exposes actions Copilot can call, so you can work in chat and watch the results appear:
+The canvas exposes actions Copilot can call, so you can stay in chat and watch the results appear:
 
 | Action | What it does |
 | --- | --- |
