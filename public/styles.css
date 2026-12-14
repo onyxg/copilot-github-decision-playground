@@ -186,6 +186,13 @@ main > * { flex-shrink: 0; }
 #tabs::part(body) { padding-top: 12px; }
 #tabs wa-tab-panel::part(base) { padding: 0; }
 .count { color: var(--quiet); font-variant-numeric: tabular-nums; margin-left: 2px; }
+.tab-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
+    border-radius: 999px; background: var(--wa-color-brand-fill-loud); color: var(--wa-color-brand-on-loud);
+    font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.tab-badge:empty { display: none; }
 
 /* ---------- ledger ---------- */
 .ledger-foot { margin-top: 6px; }
