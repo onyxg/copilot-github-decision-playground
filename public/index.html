@@ -1,0 +1,220 @@
+<!doctype html>
+<!--
+DIRECTION CONTRACT (impeccable · seed 150ad409)
+THESIS: A question ledger. Each question is one row; its answer sits on the same line.
+OWN-WORLD: Copilot app theme tokens + Web Awesome default theme, vendored locally. No external requests.
+STORY: Pick a scenario in the sidebar, tune a question, press Ask, then read the verdict inline and expand a row for the full distribution.
+FIRST VIEWPORT: Top bar (model, Ask), a sidebar of scenario titles, and the body: scenario title and description, Questions | Context tabs, the ledger.
+FORM: Operate. Restrained colour; colour only encodes answers. A single authored moment: probability bars fill as answers land.
+Settings, code and history sit behind icons. On narrow panels the sidebar becomes a drawer.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Decision Models Playground</title>
+    <link rel="stylesheet" href="/vendor/webawesome/styles/webawesome.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/vendor/webawesome/webawesome.loader.js" data-webawesome="/vendor/webawesome"></script>
+    <script type="module">
+        import { setIconPath } from "/vendor/webawesome/webawesome.loader.js";
+        setIconPath("/vendor/fa");
+    </script>
+</head>
+<body>
+    <header class="topbar">
+        <wa-button id="navToggle" class="nav-toggle" size="s" appearance="plain" title="Scenarios">
+            <wa-icon name="book-open" label="Scenarios"></wa-icon>
+        </wa-button>
+        <span class="app-title"><span class="logo" aria-hidden="true">◆</span><span class="app-name">Decision playground</span></span>
+        <wa-button id="openSettings" class="topbar-end" size="s" appearance="plain" title="Settings">
+            <wa-icon name="gear" label="Settings"></wa-icon>
+        </wa-button>
+    </header>
+
+    <div class="shell">
+    <nav class="sidebar" aria-label="Scenarios">
+        <div class="nav-heading">Scenarios</div>
+        <div class="nav-list" role="list"></div>
+    </nav>
+
+    <main>
+        <section class="scenario-head">
+            <h1 id="scenarioTitle">Untitled scenario</h1>
+            <p id="scenarioBlurb" class="blurb"></p>
+        </section>
+
+        <div class="run-toolbar">
+            <div class="model-group">
+                <span class="tb-label" aria-hidden="true">Model</span>
+                <wa-select id="model" size="s" label="Model" class="model-select" placeholder="Loading models…"></wa-select>
+                <wa-button id="modelInfoBtn" size="s" appearance="plain" title="Backend and limits">
+                    <wa-icon name="circle-info" label="Backend and limits"></wa-icon>
+                </wa-button>
+                <wa-popover for="modelInfoBtn" id="modelInfoPop" placement="bottom-start">
+                    <div id="modelInfo" class="model-info"></div>
+                </wa-popover>
+            </div>
+            <div class="tool-group">
+                <wa-button id="compare" size="s" appearance="plain" title="Ask every model and compare">
+                    <wa-icon name="table-columns" label="Compare models"></wa-icon>
+                </wa-button>
+                <wa-button id="openCode" size="s" appearance="plain" title="Request as JSON, SDK or CLI">
+                    <wa-icon name="code" label="Code"></wa-icon>
+                </wa-button>
+                <wa-button id="openStats" size="s" appearance="plain" title="Tokens, cost and latency">
+                    <wa-icon name="chart-simple" label="Usage"></wa-icon>
+                </wa-button>
+                <wa-button id="openHistory" size="s" appearance="plain" title="Run history">
+                    <wa-icon name="clock-rotate-left" label="History"></wa-icon>
+                </wa-button>
+            </div>
+        </div>
+
+        <wa-tab-group id="tabs" active="questions">
+            <wa-tab slot="nav" panel="questions">Questions <span id="qCount" class="count"></span></wa-tab>
+            <wa-tab slot="nav" panel="context">Context <span id="ctxBadge" class="count"></span></wa-tab>
+
+            <wa-tab-panel name="questions">
+                <div id="notice"></div>
+                <div id="ledger" class="ledger" role="list"></div>
+                <div class="ledger-foot">
+                    <wa-dropdown id="addMenu" placement="bottom-start">
+                        <wa-button slot="trigger" size="s" appearance="plain" with-caret>
+                            <wa-icon slot="start" name="plus"></wa-icon>
+                            Add question
+                        </wa-button>
+                        <wa-dropdown-item value="kind:boolean"><wa-icon slot="icon" name="toggle-on"></wa-icon>Yes / no</wa-dropdown-item>
+                        <wa-dropdown-item value="kind:choice"><wa-icon slot="icon" name="list-ul"></wa-icon>Choice</wa-dropdown-item>
+                        <wa-dropdown-item value="kind:score"><wa-icon slot="icon" name="gauge"></wa-icon>Score</wa-dropdown-item>
+                        <wa-divider></wa-divider>
+                        <wa-dropdown-item id="tplItem">
+                            <wa-icon slot="icon" name="wand-magic-sparkles"></wa-icon>
+                            From template
+                        </wa-dropdown-item>
+                    </wa-dropdown>
+                </div>
+            </wa-tab-panel>
+
+            <wa-tab-panel name="context">
+                <div class="ctx-head">
+                    <wa-radio-group id="ctxKind" orientation="horizontal" size="s" value="text" label="Context format" class="visually-labelled">
+                        <wa-radio appearance="button" value="text"><wa-icon slot="start" name="file-lines"></wa-icon>Text</wa-radio>
+                        <wa-radio appearance="button" value="json"><wa-icon slot="start" name="code"></wa-icon>JSON</wa-radio>
+                    </wa-radio-group>
+                    <span id="ctxStats" class="quiet"></span>
+                </div>
+                <textarea id="context" class="ctx" spellcheck="false" aria-label="Shared context" placeholder="Paste the text or JSON every question is asked about…"></textarea>
+                <div id="ctxError" class="field-error" role="alert"></div>
+            </wa-tab-panel>
+        </wa-tab-group>
+
+        <footer class="action-bar">
+            <div id="runMeta" class="run-meta" aria-live="polite">Not asked yet</div>
+            <wa-button id="run" variant="brand" title="Ask (⌘↵)">
+                <wa-icon slot="start" name="play"></wa-icon>
+                Ask
+                <kbd slot="end" class="kbd">⌘↵</kbd>
+            </wa-button>
+        </footer>
+    </main>
+    </div>
+
+    <!-- Scenarios (narrow panels) -->
+    <wa-drawer id="navDrawer" label="Scenarios" placement="start" light-dismiss class="nav-drawer">
+        <div class="nav-list" role="list"></div>
+    </wa-drawer>
+
+    <!-- Question editor -->
+    <wa-dialog id="editDlg" label="Edit question" class="edit-dlg">
+        <form id="editForm" class="edit-form" autocomplete="off">
+            <wa-radio-group id="eKind" orientation="horizontal" size="s" label="Kind">
+                <wa-radio appearance="button" value="boolean"><wa-icon slot="start" name="toggle-on"></wa-icon>Yes / no</wa-radio>
+                <wa-radio appearance="button" value="choice"><wa-icon slot="start" name="list-ul"></wa-icon>Choice</wa-radio>
+                <wa-radio appearance="button" value="score"><wa-icon slot="start" name="gauge"></wa-icon>Score</wa-radio>
+            </wa-radio-group>
+            <wa-textarea id="eInstr" label="Question" rows="2" resize="auto" required></wa-textarea>
+            <wa-input id="eName" label="Answer key" hint="Names the answer in the result. Never sent to the model." size="s" required spellcheck="false"></wa-input>
+            <div id="eBody"></div>
+            <div id="eError" class="field-error" role="alert"></div>
+        </form>
+        <wa-button slot="footer" id="eDelete" appearance="plain" variant="danger" size="s"><wa-icon slot="start" name="trash"></wa-icon>Delete</wa-button>
+        <wa-button slot="footer" data-dialog="close" appearance="outlined" size="s">Cancel</wa-button>
+        <wa-button slot="footer" id="eSave" variant="brand" size="s">Save</wa-button>
+    </wa-dialog>
+
+    <!-- Settings -->
+    <wa-dialog id="settingsDlg" label="Settings" light-dismiss>
+        <div class="settings">
+            <wa-select id="timeout" label="Timeout" hint="End-to-end deadline per ask." size="s" value="default">
+                <wa-option value="default">5 s (runtime default)</wa-option>
+                <wa-option value="2000">2 s</wa-option>
+                <wa-option value="10000">10 s</wa-option>
+                <wa-option value="20000">20 s</wa-option>
+                <wa-option value="30000">30 s (maximum)</wa-option>
+            </wa-select>
+            <wa-input id="customModel" label="Custom model id" hint="Overrides the model picker. Leave empty to use the picker." size="s" with-clear spellcheck="false" placeholder="e.g. gpt-6-luna-decisions"></wa-input>
+            <div class="settings-row">
+                <div>
+                    <div class="settings-title">Model list</div>
+                    <div id="backendLine" class="quiet"></div>
+                </div>
+                <wa-button id="refreshModels" size="s" appearance="outlined"><wa-icon slot="start" name="rotate"></wa-icon>Refresh</wa-button>
+            </div>
+        </div>
+        <wa-button slot="footer" data-dialog="close" variant="brand" size="s">Done</wa-button>
+    </wa-dialog>
+
+    <!-- Code -->
+    <wa-drawer id="codeDrawer" label="Request code" light-dismiss class="code-drawer">
+        <wa-tab-group id="codeTabs" active="json">
+            <wa-tab slot="nav" panel="json">JSON</wa-tab>
+            <wa-tab slot="nav" panel="sdk">SDK</wa-tab>
+            <wa-tab slot="nav" panel="cli">CLI</wa-tab>
+            <wa-tab slot="nav" panel="raw">Last result</wa-tab>
+            <wa-tab-panel name="json"></wa-tab-panel>
+            <wa-tab-panel name="sdk"></wa-tab-panel>
+            <wa-tab-panel name="cli"></wa-tab-panel>
+            <wa-tab-panel name="raw"></wa-tab-panel>
+        </wa-tab-group>
+        <div class="code-wrap">
+            <wa-copy-button id="copyCode" from="code" class="copy"></wa-copy-button>
+            <pre id="code" class="code"></pre>
+        </div>
+    </wa-drawer>
+
+    <!-- History -->
+    <wa-drawer id="historyDrawer" label="History" light-dismiss>
+        <ol id="history" class="history"></ol>
+        <wa-button slot="footer" id="clearHistory" size="s" appearance="outlined" variant="danger"><wa-icon slot="start" name="trash"></wa-icon>Clear history</wa-button>
+    </wa-drawer>
+
+    <wa-drawer id="statsDrawer" label="Usage" light-dismiss class="stats-drawer">
+        <section class="stats-sec" aria-labelledby="lastRunH">
+            <h3 id="lastRunH">Last run</h3>
+            <div id="lastRunStats"></div>
+        </section>
+        <section class="stats-sec" aria-labelledby="recentH">
+            <div class="stats-sec-head">
+                <h3 id="recentH">Recent runs</h3>
+                <wa-radio-group id="chartMetric" orientation="horizontal" value="tokens" size="s" label="Chart metric" class="visually-labelled">
+                    <wa-radio appearance="button" value="tokens">Tokens</wa-radio>
+                    <wa-radio appearance="button" value="cost">Cost</wa-radio>
+                    <wa-radio appearance="button" value="latency">Latency</wa-radio>
+                </wa-radio-group>
+            </div>
+            <div id="statTotals" class="stat-totals"></div>
+            <div id="chart"></div>
+        </section>
+        <section class="stats-sec" aria-labelledby="byModelH">
+            <h3 id="byModelH">By model</h3>
+            <div id="byModel"></div>
+        </section>
+        <p class="stats-note" id="statsNote"></p>
+    </wa-drawer>
+
+    <wa-toast id="toast" placement="bottom-center"></wa-toast>
+
+    <script type="module" src="/app.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+    "version": 1,
+    "initialization": "module",
+    "canvases": [
+        {
+            "id": "decision-playground",
+            "displayName": "Decision Models Playground",
+            "description": "Explorer for Copilot decision models (decisions.ask): pick a model, load sample scenarios, and ask yes/no, choice and score questions with probabilities.",
+            "inputSchema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "sample": { "type": "string", "description": "Sample scenario id to preload (see list_samples)." },
+                    "model": { "type": "string", "description": "Decision model id to preselect." }
+                }
+            },
+            "actions": [
+                {
+                    "name": "list_models",
+                    "description": "List decision models available to the account (models.list decisionModels), with limits.",
+                    "inputSchema": { "type": "object", "additionalProperties": false, "properties": { "refresh": { "type": "boolean" } } }
+                },
+                {
+                    "name": "list_samples",
+                    "description": "List built-in sample scenarios (id, title, question count).",
+                    "inputSchema": { "type": "object", "additionalProperties": false, "properties": {} }
+                },
+                {
+                    "name": "load_scenario",
+                    "description": "Load a scenario into the playground UI: either a built-in sample id, or a custom context + questions. Does not run it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "sample": { "type": "string" },
+                            "model": { "type": "string" },
+                            "context": { "description": "Plain string (text context) or a DecisionContext object {kind:'text',text} | {kind:'json',value}." },
+                            "questions": { "type": "array", "items": { "type": "object" } }
+                        }
+                    }
+                },
+                {
+                    "name": "ask",
+                    "description": "Run decisions.ask and show the result in the playground. Provide sample id or context + questions; model optional (runtime default).",
+                    "inputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "sample": { "type": "string" },
+                            "model": { "type": "string" },
+                            "context": { "description": "Plain string (text context) or a DecisionContext object {kind:'text',text} | {kind:'json',value}." },
+                            "questions": { "type": "array", "items": { "type": "object" } },
+                            "timeoutMs": { "type": "integer", "minimum": 250, "maximum": 30000 }
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

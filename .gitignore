@@ -1,0 +1,9 @@
+# Per-user run history
+artifacts/
+
+# Built from data/samples.sql on first start
+data/samples.db
+data/*.tmp
+
+node_modules/
+.DS_Store
